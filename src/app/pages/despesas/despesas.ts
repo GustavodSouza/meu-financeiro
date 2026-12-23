@@ -1,6 +1,5 @@
 import { ChangeDetectorRef, Component, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
-import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 
 import { DateAdapter, provideNativeDateAdapter } from '@angular/material/core';
@@ -13,15 +12,12 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
-import { Observable } from 'rxjs';
-
 import { BrDateAdapter } from '../../adapters/br-date-adapter';
 import { Dialog } from '../../components/common/dialog/dialog';
 import { DeletarDespesa } from '../../components/common/dialog/templates/deletar-despesa/deletar-despesa';
 import { NovaDespesa as NovaDespesaComponent } from '../../components/common/dialog/templates/nova-despesa/nova-despesa';
 import { Despesas as DespesaTabela, Tabela } from '../../components/common/tabela/tabela';
-import { Despesa } from '../../models/despesa.model';
-import { DespesasService, NovaDespesa } from '../../services/despesas.service';
+import { DespesasService } from '../../services/despesas.service';
 import { DataUtil } from '../../utils/data.util';
 import { ColunaExcel, ExcelExportService, FORMATO_MOEDA_BRL } from '../../services/excel.service';
 import { CategoriasService } from '../../services/categorias.service';
@@ -72,29 +68,18 @@ export class Despesas implements OnInit {
   readonly percentualRelacaoMesAnterior = signal(0);
   readonly mesAnterior = signal('');
 
-  public formDespesas: FormGroup = new FormGroup({});
   public periodoSelecionado: Date = new Date();
   public despesaExcluir: DespesaTabela | null = null;
 
   private todasCategorias: Array<Categoria> = [];
 
-  constructor(
-    private formBuilder: FormBuilder
-  ) {
-    this.formDespesas = this.formBuilder.group({
-      id: new FormControl(''),
-      descricao: new FormControl('', [Validators.required]),
-      data: new FormControl('', [Validators.required]),
-      preco: new FormControl(0, [Validators.required]),
-      categoria: new FormControl('', [Validators.required]),
-      observacao: new FormControl(''),
-    });
-  }
-
   async ngOnInit(): Promise<void> {
     this.carregarDespesas();
     this.carregarCategorias();
+    this.iniciarBreakpoint();
+  }
 
+  private iniciarBreakpoint(): void {
     this.breakpointObserver.observe(Breakpoints.Handset).subscribe((result) => {
       this.isMobile.set(result.matches);
     });
@@ -134,10 +119,6 @@ export class Despesas implements OnInit {
     this.mesAnterior.set(mes.charAt(0).toUpperCase() + mes.slice(1));
   }
 
-  private buscarDespesasPorId(id: string): Observable<Despesa | null> {
-    return this.despesaService.getDespesasById(id);
-  }
-
   onAnoSelecionado(ano: Date): void {
     this.periodoSelecionado = new Date(ano.getFullYear(), this.periodoSelecionado.getMonth(), 1);
   }
@@ -148,91 +129,21 @@ export class Despesas implements OnInit {
     this.carregarDespesas();
   }
 
-  openDialog(): void {
-    this.formDespesas.reset({ id: '', preco: 0 });
-
-    this.dialogRef = this.dialog.open(Dialog, {
-      width: '600px',
-      data: {
-        titulo: 'Nova Despesa',
-        content: this.novaDespesaCmp.formTemplate,
-        buttons: this.novaDespesaCmp.buttonsTemplate
-      },
-    });
+  openDialogNovaDespesa(): void {
+    this.novaDespesaCmp.abrirNova();
   }
 
   openDialogEditar(id: string): void {
-    this.buscarDespesasPorId(id).subscribe((despesa) => {
-      if (!despesa) {
-        return;
-      }
+    this.novaDespesaCmp.abrirEdicao(id);
+  }
 
-      this.formDespesas.patchValue({
-        id: despesa.id,
-        descricao: despesa.descricao,
-        categoria: despesa.categoria,
-        data: despesa.data,
-        preco: despesa.preco,
-        observacao: despesa.observacao,
-      });
-
-      this.dialogRef = this.dialog.open(Dialog, {
-        width: '600px',
-        data: {
-          titulo: 'Editar Despesa',
-          content: this.novaDespesaCmp.formTemplate,
-          buttons: this.novaDespesaCmp.buttonsTemplate
-        },
-      });
-    });
+  /** Chamado pelo (salvo) do NovaDespesa. */
+  onDespesaSalva(): void {
+    this.carregarDespesas();
   }
 
   closeDialog(): void {
     this.dialogRef?.close();
-  }
-
-  async salvarDespesa(): Promise<void> {
-    if (this.formDespesas.invalid) {
-      this.formDespesas.markAllAsTouched();
-      return;
-    }
-
-    const { descricao, categoria, data, preco, observacao } = this.formDespesas.value;
-
-    const novaDespesa: NovaDespesa = { descricao, categoria, data, preco, observacao };
-
-    await this.despesaService.addDespesa(novaDespesa).then(() => {
-      this._snackBar.open('Despesa adicionada com sucesso!', 'Fechar', { duration: 4000 });
-    }).catch((error) => {
-      console.error('Erro ao adicionar despesa:', error);
-      this._snackBar.open('Erro ao adicionar despesa. Por favor, tente novamente.', 'Fechar', { duration: 4000 });
-    });
-
-    this.carregarDespesas();
-    this.formDespesas.reset();
-    this.closeDialog();
-  }
-
-  async editarDespesa(): Promise<void> {
-    if (this.formDespesas.invalid) {
-      this.formDespesas.markAllAsTouched();
-      return;
-    }
-
-    const { id, descricao, categoria, data, preco, observacao } = this.formDespesas.value;
-
-    const despesaAtualizada: NovaDespesa = { descricao, categoria, data, preco, observacao };
-
-    await this.despesaService.updateDespesa(id, despesaAtualizada).then(() => {
-      this._snackBar.open('Despesa atualizada com sucesso!', 'Fechar', { duration: 4000 });
-    }).catch((error) => {
-      console.error('Erro ao atualizar despesa:', error);
-      this._snackBar.open('Erro ao atualizar despesa. Por favor, tente novamente.', 'Fechar', { duration: 4000 });
-    });
-
-    this.carregarDespesas();
-    this.formDespesas.reset();
-    this.closeDialog();
   }
 
   resetarPeriodo(): void {

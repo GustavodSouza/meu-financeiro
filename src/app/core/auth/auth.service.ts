@@ -40,6 +40,20 @@ export class AuthService {
     return this.authReady;
   }
 
+  /**
+   * Usuário logado, aguardando a inicialização do Auth. Lança erro se não houver usuário:
+   * use antes de gravar, para a operação falhar em vez de "dar certo" sem fazer nada.
+   */
+  async usuarioObrigatorio(): Promise<User> {
+    const user = await this.waitForAuthInit();
+
+    if (!user) {
+      throw new Error('Usuário não autenticado.');
+    }
+
+    return user;
+  }
+
   async loginWithGoogle(): Promise<User> {
     const credential = await signInWithPopup(this.auth, this.googleProvider);
     return credential.user;

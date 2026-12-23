@@ -4,7 +4,7 @@
     <p>Cadastre e gerencie suas despesas</p>
   </div>
   <div>
-    <button matButton="filled" (click)="openDialog()" [style]="isMobile() ? 'width: 100%;' : ''">
+    <button matButton="filled" (click)="openDialogNovaDespesa()" [style]="isMobile() ? 'width: 100%;' : ''">
       <mat-icon>add</mat-icon>
       Nova Despesa
     </button>
@@ -109,12 +109,7 @@
 </mat-card>
 
 <!-- Componente nova despesa -->
-<app-nova-despesa
-  [form]="formDespesas"
-  (acaoSalvar)="salvarDespesa()"
-  (acaoEditar)="editarDespesa()"
-  (acaoCancelar)="closeDialog()">
-</app-nova-despesa>
+<app-nova-despesa (salvo)="onDespesaSalva()" />
 <!----------------------->
 
 <!-- Componente deletar despesa -->

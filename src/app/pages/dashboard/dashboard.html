@@ -10,7 +10,7 @@
       <span class="material-symbols-outlined seletor-seta" [class.disable-arrow]="periodoEhAtual" (click)="avancarMes()">chevron_right</span>
     </div>
     <div>
-      <button matButton="filled" (click)="openDialog()" [style]="isMobile() ? 'width: 100%;' : ''">
+      <button matButton="filled" (click)="openDialogNovaDespesa()" [style]="isMobile() ? 'width: 100%;' : ''">
         <mat-icon>add</mat-icon>
         Nova Despesa
       </button>
@@ -95,11 +95,7 @@
   <app-card-por-categoria [despesas]="despesas()" />
 </div>
 
-<app-card-ultimas-despesas [mesSelecionado]="periodoSelecionado" />
+<app-card-ultimas-despesas [despesasMes]="despesas()" />
 
 
-<app-nova-despesa
-  [form]="formDespesas"
-  (acaoSalvar)="salvarDespesa()"
-  (acaoCancelar)="closeDialog()">
-</app-nova-despesa>
+<app-nova-despesa (salvo)="onDespesaSalva()" />

@@ -60,15 +60,9 @@ export class Configuracoes implements OnInit {
   }
 
   buscarTotalDespesas(): void {
-    this.despesaService.getDespesas().subscribe(({ totalAtual }) => {
+    this.despesaService.getDespesas(new Date(), { incluirTotalMesAnterior: false }).subscribe(({ totalAtual }) => {
       this.totalDespesas.set(totalAtual);
     })
-  }
-
-  salvarAlteracoes(): void {
-    if (this.orcamentoPadrao() !== 0) {
-      this.cadastrarOrcamentoPadrao();
-    }
   }
 
   cadastrarOrcamentoPadrao(): void {

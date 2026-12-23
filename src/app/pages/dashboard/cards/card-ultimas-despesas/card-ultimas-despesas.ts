@@ -1,4 +1,4 @@
-import { Component, inject, Input, OnChanges, signal } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -8,7 +8,6 @@ import { map } from 'rxjs';
 import { MatCardModule } from '@angular/material/card';
 
 import { Despesa } from '../../../../models/despesa.model';
-import { DespesasService } from '../../../../services/despesas.service';
 
 const QUANTIDADE_ULTIMAS_DESPESAS = 5;
 
@@ -23,11 +22,10 @@ const QUANTIDADE_ULTIMAS_DESPESAS = 5;
   templateUrl: './card-ultimas-despesas.html',
   styleUrl: './card-ultimas-despesas.scss',
 })
-export class CardUltimasDespesas implements OnChanges {
+export class CardUltimasDespesas {
 
-  @Input() mesSelecionado = new Date();
-
-  private despesaService = inject(DespesasService);
+  /** Despesas do mês selecionado, já carregadas pelo dashboard. */
+  public despesasMes = input<Despesa[]>([]);
 
   private breakpointObserver = inject(BreakpointObserver);
 
@@ -36,15 +34,14 @@ export class CardUltimasDespesas implements OnChanges {
     { initialValue: false }
   );
 
-  public despesas = signal<Despesa[]>([]);
+  // Ordena pela data de cadastro: despesas antigas não têm dataCadastro e caem na data da despesa.
+  public despesas = computed(() =>
+    [...this.despesasMes()]
+      .sort((a, b) => this.ordemCadastro(b) - this.ordemCadastro(a))
+      .slice(0, QUANTIDADE_ULTIMAS_DESPESAS)
+  );
 
-  ngOnChanges(): void {
-    this.carregar();
-  }
-
-  public carregar(): void {
-    this.despesaService.getDespesasByLimit(QUANTIDADE_ULTIMAS_DESPESAS, this.mesSelecionado).subscribe((despesas) => {
-      this.despesas.set(despesas);
-    });
+  private ordemCadastro(despesa: Despesa): number {
+    return (despesa.dataCadastro ?? despesa.data).getTime();
   }
 }

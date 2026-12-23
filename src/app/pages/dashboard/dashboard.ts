@@ -1,5 +1,4 @@
 import { Component, computed, inject, OnInit, signal, ViewChild } from '@angular/core';
-import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { map } from 'rxjs';
@@ -9,19 +8,14 @@ import { MatButtonModule } from '@angular/material/button';
 import { DataUtil } from '../../utils/data.util';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { DateAdapter, provideNativeDateAdapter } from '@angular/material/core';
 
 import { CurrencyPipe } from '@angular/common';
-import { DespesasService, NovaDespesa as NovaDespesaDados } from '../../services/despesas.service';
+import { DespesasService } from '../../services/despesas.service';
 import { OrcamentosService } from '../../services/orcamentos.service';
 import { Despesa } from '../../models/despesa.model';
 import { CardPorCategoria } from './cards/card-por-categoria/card-por-categoria';
 import { CardUltimasDespesas } from './cards/card-ultimas-despesas/card-ultimas-despesas';
 import { NovaDespesa } from '../../components/common/dialog/templates/nova-despesa/nova-despesa';
-import { Dialog } from '../../components/common/dialog/dialog';
-import { BrDateAdapter } from '../../adapters/br-date-adapter';
 
 @Component({
   selector: 'app-dashboard',
@@ -34,11 +28,6 @@ import { BrDateAdapter } from '../../adapters/br-date-adapter';
     CardPorCategoria,
     CardUltimasDespesas,
     NovaDespesa,
-    MatSnackBarModule
-  ],
-  providers: [
-    provideNativeDateAdapter(),
-    { provide: DateAdapter, useClass: BrDateAdapter },
   ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
@@ -47,9 +36,6 @@ import { BrDateAdapter } from '../../adapters/br-date-adapter';
 export class Dashboard implements OnInit {
   @ViewChild(NovaDespesa)
   novaDespesaCmp!: NovaDespesa;
-
-  @ViewChild(CardUltimasDespesas)
-  cardUltimasDespesas!: CardUltimasDespesas;
 
   public periodoSelecionado: Date = new Date();
   public totalDespesa = signal<number>(0);
@@ -75,20 +61,6 @@ export class Dashboard implements OnInit {
     this.breakpointObserver.observe(Breakpoints.Handset).pipe(map((result) => result.matches)),
     { initialValue: false }
   );
-  private readonly _snackBar = inject(MatSnackBar);
-  readonly dialog = inject(MatDialog);
-
-  dialogRef?: MatDialogRef<Dialog>;
-
-  public formDespesas = new FormGroup({
-    id: new FormControl(''),
-    descricao: new FormControl('', [Validators.required]),
-    data: new FormControl<Date | null>(null, [Validators.required]),
-    preco: new FormControl(0, [Validators.required]),
-    categoria: new FormControl('', [Validators.required]),
-    observacao: new FormControl(''),
-  });
-
   public projecaoConfiavel = computed(() => !this.periodoEhAtual || this.diasDecorridos() >= 5);
 
   public despesas = signal<Despesa[]>([]);
@@ -107,50 +79,13 @@ export class Dashboard implements OnInit {
     this.carregarDespesas(this.periodoSelecionado);
   }
 
-  openDialog(): void {
-    this.formDespesas.reset({ id: '', preco: 0 });
-
-    this.dialogRef = this.dialog.open(Dialog, {
-      width: '600px',
-      data: {
-        titulo: 'Nova Despesa',
-        content: this.novaDespesaCmp.formTemplate,
-        buttons: this.novaDespesaCmp.buttonsTemplate
-      },
-    });
+  openDialogNovaDespesa(): void {
+    this.novaDespesaCmp.abrirNova();
   }
 
-  closeDialog(): void {
-    this.dialogRef?.close();
-  }
-
-  async salvarDespesa(): Promise<void> {
-    if (this.formDespesas.invalid) {
-      this.formDespesas.markAllAsTouched();
-      return;
-    }
-
-    const { descricao, categoria, data, preco, observacao } = this.formDespesas.getRawValue();
-
-    const novaDespesa: NovaDespesaDados = {
-      descricao: descricao!,
-      categoria: categoria!,
-      data: data!,
-      preco: preco!,
-      observacao: observacao ?? ''
-    };
-
-    await this.despesaService.addDespesa(novaDespesa).then(() => {
-      this._snackBar.open('Despesa adicionada com sucesso!', 'Fechar', { duration: 4000 });
-    }).catch((error) => {
-      console.error('Erro ao adicionar despesa:', error);
-      this._snackBar.open('Erro ao adicionar despesa. Por favor, tente novamente.', 'Fechar', { duration: 4000 });
-    });
-
+  /** Chamado pelo (salvo) do NovaDespesa. */
+  onDespesaSalva(): void {
     this.carregarDespesas(this.periodoSelecionado);
-    this.cardUltimasDespesas.carregar();
-    this.formDespesas.reset();
-    this.closeDialog();
   }
 
   get mesRef(): string {
@@ -178,20 +113,8 @@ export class Dashboard implements OnInit {
     return this.porcentagemValorConsumido();
   }
 
-  // get corNegativa(): boolean {
-  //   return this.percentualRelacaoMesAnterior() > 0;
-  // }
-
-  // get corPositiva(): boolean {
-  //   return this.percentualRelacaoMesAnterior() < 0;
-  // }
-
-  // obterTotalDespesas(): number {
-  //   return this.dataSource.data.reduce((total, despesa) => total + despesa.preco, 0);
-  // }
-
   private carregarDespesas(mesSelecionado: Date): void {
-    this.despesaService.getDespesas(mesSelecionado).subscribe(({ totalAtual, despesas }) => {
+    this.despesaService.getDespesas(mesSelecionado, { incluirTotalMesAnterior: false }).subscribe(({ totalAtual, despesas }) => {
       this.totalDespesa.set(totalAtual);
       this.despesas.set(despesas);
       this.buscarOrcamentoPadrao();
