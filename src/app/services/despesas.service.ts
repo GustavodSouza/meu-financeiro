@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Timestamp, addDoc, collection, deleteDoc, doc, getAggregateFromServer, getDoc, getDocs, orderBy, query, serverTimestamp, sum, updateDoc, where } from 'firebase/firestore';
 import { Observable, defer, forkJoin, from, of } from 'rxjs';
-import { finalize, map, switchMap } from 'rxjs/operators';
+import { map, switchMap } from 'rxjs/operators';
 import { AuthService } from '../core/auth/auth.service';
 import { FIREBASE_FIRESTORE } from '../core/firebase/firebase.providers';
 import { Despesa } from '../models/despesa.model';
@@ -29,23 +29,21 @@ export class DespesasService {
   private readonly loaderService = inject(LoaderService);
 
   private withLoader<T>(source$: Observable<T>): Observable<T> {
-    return defer(() => {
-      this.loaderService.show();
-      return source$;
-    }).pipe(finalize(() => this.loaderService.hide()));
+    return this.loaderService.track(source$);
   }
 
-  private async runWithLoader<T>(action: () => Promise<T>): Promise<T> {
-    this.loaderService.show();
-
-    try {
-      return await action();
-    } finally {
-      this.loaderService.hide();
-    }
+  private runWithLoader<T>(action: () => Promise<T>): Promise<T> {
+    return this.loaderService.run(action);
   }
 
-  getDespesas(periodo: Date = new Date()): Observable<DespesasPeriodo> {
+  /**
+   * Busca as despesas do período. Com `incluirTotalMesAnterior: false` a query de
+   * agregação do mês anterior não é feita e `totalMesAnterior` vem como 0.
+   */
+  getDespesas(
+    periodo: Date = new Date(),
+    { incluirTotalMesAnterior = true }: { incluirTotalMesAnterior?: boolean } = {},
+  ): Observable<DespesasPeriodo> {
     return this.withLoader(
       defer(() => this.authService.waitForAuthInit()).pipe(
         switchMap((user) => {
@@ -77,44 +75,17 @@ export class DespesasService {
             despesas: from(getDocs(despesasQuery)).pipe(
               map((snapshot) => snapshot.docs.map((doc) => this.toDespesa(doc.id, doc.data()))),
             ),
-            totalMesAnterior: from(
-              getAggregateFromServer(totalMesAnteriorQuery, { total: sum('preco') }),
-            ).pipe(map((snapshot) => snapshot.data().total)),
+            totalMesAnterior: incluirTotalMesAnterior
+              ? from(
+                getAggregateFromServer(totalMesAnteriorQuery, { total: sum('preco') }),
+              ).pipe(map((snapshot) => snapshot.data().total))
+              : of(0),
           }).pipe(
             map(({ despesas, totalMesAnterior }) => ({
               despesas,
               totalAtual: despesas.reduce((acc, despesa) => acc + despesa.preco, 0),
               totalMesAnterior,
             })),
-          );
-        }),
-      ),
-    );
-  }
-
-  getDespesasByLimit(quantidade: number, periodo: Date = new Date()): Observable<Despesa[]> {
-    return this.withLoader(
-      defer(() => this.authService.waitForAuthInit()).pipe(
-        switchMap((user) => {
-          if (!user) {
-            return of<Despesa[]>([]);
-          }
-
-          const { mes_ref: mesRef, ano_ref: anoRef } = DataUtil.formatarData(periodo);
-
-          const despesasQuery = query(
-            collection(this.firestore, `users/${user.uid}/despesas`),
-            where('mes_ref', '==', mesRef),
-            where('ano_ref', '==', anoRef),
-          );
-
-          // Ordena pela data de cadastro no client: despesas antigas não têm dt_cadastro
-          // e seriam excluídas por um orderBy('dt_cadastro') no Firestore.
-          return from(getDocs(despesasQuery)).pipe(
-            map((snapshot) => snapshot.docs
-              .map((doc) => this.toDespesa(doc.id, doc.data()))
-              .sort((a, b) => this.ordemCadastro(b) - this.ordemCadastro(a))
-              .slice(0, quantidade)),
           );
         }),
       ),
@@ -141,11 +112,7 @@ export class DespesasService {
 
   addDespesa(despesa: NovaDespesa): Promise<void> {
     return this.runWithLoader(async () => {
-      const user = await this.authService.waitForAuthInit();
-
-      if (!user) {
-        return;
-      }
+      const user = await this.authService.usuarioObrigatorio();
 
       const { mes_ref: mesRef, ano_ref: anoRef, dt_reg: dtReg } = DataUtil.formatarData(despesa.data);
 
@@ -164,11 +131,7 @@ export class DespesasService {
 
   updateDespesa(id: string, despesa: NovaDespesa): Promise<void> {
     return this.runWithLoader(async () => {
-      const user = await this.authService.waitForAuthInit();
-
-      if (!user) {
-        return;
-      }
+      const user = await this.authService.usuarioObrigatorio();
 
       const { mes_ref: mesRef, ano_ref: anoRef, dt_reg: dtReg } = DataUtil.formatarData(despesa.data);
 
@@ -186,11 +149,7 @@ export class DespesasService {
 
   deleteDespesa(id: string): Promise<void> {
     return this.runWithLoader(async () => {
-      const user = await this.authService.waitForAuthInit();
-
-      if (!user) {
-        return;
-      }
+      const user = await this.authService.usuarioObrigatorio();
 
       await deleteDoc(doc(this.firestore, `users/${user.uid}/despesas/${id}`));
     });
@@ -206,10 +165,6 @@ export class DespesasService {
       data: this.toDate(dataReceived['dt_reg']),
       dataCadastro: dataReceived['dt_cadastro'] ? this.toDate(dataReceived['dt_cadastro']) : undefined,
     };
-  }
-
-  private ordemCadastro(despesa: Despesa): number {
-    return (despesa.dataCadastro ?? despesa.data).getTime();
   }
 
   private toDate(value: unknown): Date {

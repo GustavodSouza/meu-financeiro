@@ -3,7 +3,7 @@ import { doc, getDoc, serverTimestamp, setDoc, Timestamp } from 'firebase/firest
 import { FIREBASE_FIRESTORE } from '../core/firebase/firebase.providers';
 import { AuthService } from '../core/auth/auth.service';
 import { LoaderService } from '../components/common/loader/loader.service';
-import { Observable, defer, finalize, from, map, of, switchMap } from 'rxjs';
+import { Observable, defer, from, map, of, switchMap } from 'rxjs';
 import { Orcamento } from '../models/orcamento.model';
 
 @Injectable({
@@ -14,30 +14,17 @@ export class OrcamentosService {
   private readonly authService = inject(AuthService);
   private readonly loaderService = inject(LoaderService);
 
-  private async runWithLoader<T>(action: () => Promise<T>): Promise<T> {
-    this.loaderService.show();
-
-    try {
-      return await action();
-    } finally {
-      this.loaderService.hide();
-    }
+  private runWithLoader<T>(action: () => Promise<T>): Promise<T> {
+    return this.loaderService.run(action);
   }
 
   private withLoader<T>(source$: Observable<T>): Observable<T> {
-    return defer(() => {
-      this.loaderService.show();
-      return source$;
-    }).pipe(finalize(() => this.loaderService.hide()));
+    return this.loaderService.track(source$);
   }
 
   salvarOrcamentoPadrao(valorPadrao: number): Promise<void> {
     return this.runWithLoader(async () => {
-      const user = await this.authService.waitForAuthInit();
-
-      if (!user) {
-        return;
-      }
+      const user = await this.authService.usuarioObrigatorio();
 
       await setDoc(
         doc(this.firestore, `orcamento/${user.uid}`),

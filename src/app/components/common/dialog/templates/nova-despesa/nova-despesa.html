@@ -82,11 +82,15 @@
 </ng-template>
 <ng-template #buttonsTemplate>
   <div class="flex gap-2">
-    <button class="btn-quadrado" matButton="outlined" (click)="cancelar()">
+    <button class="btn-quadrado" matButton="outlined" [disabled]="salvando()" (click)="fechar()">
       Cancelar
     </button>
-    <button matButton="filled" [disabled]="form.invalid" (click)="form.get('id')?.value ? editarDespesa() : salvarDespesa()">
-      {{ form.get('id')?.value ? 'Salvar Alterações' : 'Salvar Despesa' }}
+    <button matButton="filled" [disabled]="form.invalid || salvando()" (click)="salvar()">
+      @if (salvando()) {
+        Salvando...
+      } @else {
+        {{ editando ? 'Salvar Alterações' : 'Salvar Despesa' }}
+      }
     </button>
   </div>
 </ng-template>

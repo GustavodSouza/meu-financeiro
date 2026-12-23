@@ -8,7 +8,6 @@ import { RouterLink, RouterModule, RouterOutlet } from '@angular/router';
 import { MatIcon } from '@angular/material/icon';
 import { MenuService } from '../components/services/menu.service';
 import { MatListModule, MatNavList } from '@angular/material/list';
-import { NgForOf } from '../../../node_modules/@angular/common/types/_common_module-chunk';
 
 interface IMenu {
   label: string,
