@@ -71,6 +71,18 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
+.btn-google:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.erro {
+  font-size: 13px;
+  color: #d93025;
+  margin: 16px 0 0;
+  line-height: 1.5;
+}
+
 .termos {
   font-size: 12px;
   color: #9aa8bd;
