@@ -54,6 +54,20 @@ export class AuthService {
     return user;
   }
 
+  /**
+   * Pré-carrega o iframe de autenticação do Firebase. Sem isso, o primeiro clique em
+   * "Entrar com o Google" espera o iframe carregar antes do window.open e o navegador
+   * deixa de considerar a abertura como resposta ao clique, bloqueando o popup.
+   * Usa um método interno do SDK (não há API pública para isso); falhas são ignoradas.
+   */
+  prepararLogin(): void {
+    const resolver = (this.auth as unknown as {
+      _popupRedirectResolver?: { _initialize?: (auth: unknown) => Promise<unknown> };
+    })._popupRedirectResolver;
+
+    resolver?._initialize?.(this.auth)?.catch(() => undefined);
+  }
+
   async loginWithGoogle(): Promise<User> {
     const credential = await signInWithPopup(this.auth, this.googleProvider);
     return credential.user;

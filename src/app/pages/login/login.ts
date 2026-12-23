@@ -30,6 +30,10 @@ export class Login {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
 
+  constructor() {
+    this.authService.prepararLogin();
+  }
+
   async loginWithGoogle(): Promise<void> {
     if (this.loading()) {
       return;
