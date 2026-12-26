@@ -1,4 +1,4 @@
-import { Directive, ElementRef, HostListener, forwardRef, inject } from '@angular/core';
+import { Directive, ElementRef, HostListener, booleanAttribute, forwardRef, inject, input } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 @Directive({
@@ -13,20 +13,24 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
   ],
 })
 export class CurrencyMaskDirective implements ControlValueAccessor {
+  /** Mantém o campo vazio (valor null) em vez de R$ 0,00. Útil em filtros. */
+  readonly permiteVazio = input(false, { transform: booleanAttribute });
+
   private readonly elementRef = inject(ElementRef<HTMLInputElement>);
   private readonly formatter = new Intl.NumberFormat('pt-BR', {
     style: 'currency',
     currency: 'BRL',
   });
 
-  private onChange: (value: number) => void = () => {};
+  private onChange: (value: number | null) => void = () => {};
   private onTouched: () => void = () => {};
 
   @HostListener('input', ['$event'])
   onInput(event: Event): void {
     const value = (event.target as HTMLInputElement).value;
     const digits = value.replace(/\D/g, '');
-    const numericValue = digits ? Number(digits) / 100 : 0;
+    const centavos = Number(digits);
+    const numericValue = !centavos && this.permiteVazio() ? null : centavos / 100;
     this.writeValue(numericValue);
     this.onChange(numericValue);
   }
@@ -36,11 +40,12 @@ export class CurrencyMaskDirective implements ControlValueAccessor {
     this.onTouched();
   }
 
-  writeValue(value: number): void {
-    this.elementRef.nativeElement.value = this.formatter.format(value ?? 0);
+  writeValue(value: number | null): void {
+    this.elementRef.nativeElement.value =
+      !value && this.permiteVazio() ? '' : this.formatter.format(value ?? 0);
   }
 
-  registerOnChange(fn: (value: number) => void): void {
+  registerOnChange(fn: (value: number | null) => void): void {
     this.onChange = fn;
   }
 

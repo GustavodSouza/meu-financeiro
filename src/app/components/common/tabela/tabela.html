@@ -1,7 +1,7 @@
 <mat-card class="mt-8" appearance="outlined">
   <span class="text-lg p-5 font-medium">Lista de Despesas</span>
   @if (isMobile()) {
-  <div class="px-5 pb-3">
+  <div class="px-5 pb-3 flex flex-col gap-2">
     <input
       class="filtro-coluna filtro-mobile"
       type="text"
@@ -97,6 +97,9 @@
         <input
           class="filtro-coluna"
           type="text"
+          inputmode="numeric"
+          appCurrencyMask
+          permiteVazio
           placeholder="Filtrar..."
           [(ngModel)]="filtros.preco"
           (ngModelChange)="aplicarFiltro()"

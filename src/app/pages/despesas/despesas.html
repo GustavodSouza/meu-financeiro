@@ -11,6 +11,7 @@
   </div>
 </div>
 
+<!-- TABELA DE DESPESAS -->
 <app-tabela
   [dados]="dataSource.data"
   (acaoEditar)="openDialogEditar($event)"
@@ -115,6 +116,7 @@
 <!-- Componente deletar despesa -->
 <app-deletar-despesa
   [despesa]="despesaExcluir"
+  [excluindo]="excluindo()"
   (acaoExcluir)="excluirDespesa()"
   (acaoCancelar)="closeDialog()">
 </app-deletar-despesa>
