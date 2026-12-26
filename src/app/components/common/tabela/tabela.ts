@@ -9,6 +9,8 @@ import { MatSort, MatSortModule, Sort } from '@angular/material/sort';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { defer, map } from 'rxjs';
+import { MonetarioUtil } from '../../../utils/monetario.util';
+import { CurrencyMaskDirective } from '../../../directives/currency-mask.directive';
 
 import { AsyncPipe, CurrencyPipe } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
@@ -32,7 +34,8 @@ export interface Despesas {
     MatIconModule,
     CurrencyPipe,
     AsyncPipe,
-    FormsModule
+    FormsModule,
+    CurrencyMaskDirective
   ],
   templateUrl: './tabela.html',
   styleUrl: './tabela.scss',
@@ -54,7 +57,7 @@ export class Tabela implements AfterViewInit {
   filtros = {
     descricao: '',
     data: '',
-    preco: '',
+    preco: null as number | null,
   };
 
   @Input()
@@ -83,7 +86,7 @@ export class Tabela implements AfterViewInit {
       return (
         element.descricao.toLowerCase().includes(filtros.descricao.trim().toLowerCase()) &&
         element.data.includes(filtros.data.trim()) &&
-        element.preco.toString().includes(filtros.preco.trim())
+        MonetarioUtil.correspondeAoFiltro(element.preco, filtros.preco)
       );
     };
   }

@@ -10,11 +10,11 @@
 </ng-template>
 <ng-template #buttonsTemplate>
   <div class="flex gap-2">
-    <button class="btn-quadrado" matButton="outlined" (click)="cancelar()">
+    <button class="btn-quadrado" matButton="outlined" [disabled]="excluindo" (click)="cancelar()">
       Cancelar
     </button>
-    <button matButton="filled" (click)="excluir()" style="background-color: red;">
-      Excluir
+    <button matButton="filled" [disabled]="excluindo" (click)="excluir()" style="background-color: red;">
+      {{ excluindo ? 'Excluindo...' : 'Excluir' }}
     </button>
   </div>
 </ng-template>

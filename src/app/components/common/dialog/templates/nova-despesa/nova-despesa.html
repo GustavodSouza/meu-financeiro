@@ -44,6 +44,8 @@
             <input matInput appCurrencyMask formControlName="preco" />
             @if (form.get('preco')?.hasError('required')) {
               <mat-error>O valor é obrigatório</mat-error>
+            } @else if (form.get('preco')?.hasError('min')) {
+              <mat-error>O valor deve ser maior que zero</mat-error>
             }
           </mat-form-field>
         </div>
@@ -67,6 +69,8 @@
           <input matInput appCurrencyMask formControlName="preco" />
           @if (form.get('preco')?.hasError('required')) {
             <mat-error>O valor é obrigatório</mat-error>
+          } @else if (form.get('preco')?.hasError('min')) {
+            <mat-error>O valor deve ser maior que zero</mat-error>
           }
         </mat-form-field>
       </div>

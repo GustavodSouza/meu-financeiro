@@ -1,6 +1,7 @@
-import { ChangeDetectorRef, Component, inject, OnInit, signal, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
+import { Subscription } from 'rxjs';
 
 import { DateAdapter, provideNativeDateAdapter } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -12,7 +13,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
-import { BrDateAdapter } from '../../adapters/br-date-adapter';
+import { BrDateAdapter } from '../../utils/br-date-adapter';
 import { Dialog } from '../../components/common/dialog/dialog';
 import { DeletarDespesa } from '../../components/common/dialog/templates/deletar-despesa/deletar-despesa';
 import { NovaDespesa as NovaDespesaComponent } from '../../components/common/dialog/templates/nova-despesa/nova-despesa';
@@ -70,8 +71,19 @@ export class Despesas implements OnInit {
 
   public periodoSelecionado: Date = new Date();
   public despesaExcluir: DespesaTabela | null = null;
+  readonly excluindo = signal(false);
 
   private todasCategorias: Array<Categoria> = [];
+
+  /** Busca em andamento: cancelada quando outra começa, para uma resposta antiga não sobrescrever a nova. */
+  private carregamento?: Subscription;
+
+  /** Ano escolhido no seletor; só vira período quando o mês também é escolhido. */
+  private anoEmSelecao: number | null = null;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.carregamento?.unsubscribe());
+  }
 
   async ngOnInit(): Promise<void> {
     this.carregarDespesas();
@@ -86,7 +98,9 @@ export class Despesas implements OnInit {
   }
 
   private carregarDespesas(): void {
-    this.despesaService.getDespesas(this.periodoSelecionado).subscribe(({ despesas, totalAtual, totalMesAnterior }) => {
+    this.carregamento?.unsubscribe();
+
+    this.carregamento = this.despesaService.getDespesas(this.periodoSelecionado).subscribe(({ despesas, totalAtual, totalMesAnterior }) => {
       this.dataSource.data = despesas.map(despesa => ({
         id: despesa.id,
         descricao: despesa.descricao,
@@ -120,11 +134,15 @@ export class Despesas implements OnInit {
   }
 
   onAnoSelecionado(ano: Date): void {
-    this.periodoSelecionado = new Date(ano.getFullYear(), this.periodoSelecionado.getMonth(), 1);
+    // Não altera o período ainda: se o seletor for fechado sem escolher o mês,
+    // o cabeçalho mostraria o ano novo com as despesas do período antigo.
+    this.anoEmSelecao = ano.getFullYear();
   }
 
   onMesSelecionado(mes: Date, datepicker: MatDatepicker<Date>): void {
-    this.periodoSelecionado = new Date(this.periodoSelecionado.getFullYear(), mes.getMonth(), 1);
+    const ano = this.anoEmSelecao ?? mes.getFullYear();
+    this.anoEmSelecao = null;
+    this.periodoSelecionado = new Date(ano, mes.getMonth(), 1);
     datepicker.close();
     this.carregarDespesas();
   }
@@ -170,19 +188,34 @@ export class Despesas implements OnInit {
   }
 
   excluirDespesa(): void {
-    if (!this.despesaExcluir) {
+    // A guarda é no método, não só no [disabled]: dois cliques no mesmo tick
+    // chegam aqui antes de o botão ser re-renderizado como desabilitado.
+    if (!this.despesaExcluir || this.excluindo()) {
       return;
     }
 
+    this.definirExcluindo(true);
+
     this.despesaService.deleteDespesa(this.despesaExcluir.id).then(() => {
+      this.definirExcluindo(false);
       this.carregarDespesas();
       this.closeDialog();
       this.despesaExcluir = null;
       this._snackBar.open('Despesa deletada com sucesso!', 'Fechar', { duration: 4000 });
     }).catch((error) => {
+      this.definirExcluindo(false);
       console.error('Erro ao deletar despesa:', error);
       this._snackBar.open('Erro ao deletar despesa. Por favor, tente novamente.', 'Fechar', { duration: 4000 });
     });
+  }
+
+  /** Enquanto exclui, trava os botões e impede fechar o diálogo (ESC, clique fora e o X do Dialog). */
+  private definirExcluindo(valor: boolean): void {
+    this.excluindo.set(valor);
+
+    if (this.dialogRef) {
+      this.dialogRef.disableClose = valor;
+    }
   }
 
   obterTotalDespesas(): number {
@@ -193,8 +226,9 @@ export class Despesas implements OnInit {
     return this.dataSource.data.reduce((maior, despesa) => Math.max(maior, despesa.preco), 0);
   }
 
+  /** 0 quando o mês não tem despesas. */
   obterValorMenorDespesa(): number {
-    return this.dataSource.data.reduce((menor, despesa) => Math.min(menor, despesa.preco), Infinity);
+    return this.obterMenorDespesa()?.preco ?? 0;
   }
 
   obterMaiorDespesa(): DespesaTabela | undefined {
@@ -205,17 +239,14 @@ export class Despesas implements OnInit {
 
   obterMenorDespesa(): DespesaTabela | undefined {
     return this.dataSource.data.reduce((menor, despesa) => {
-      return despesa.preco < (menor?.preco ?? Infinity) ? despesa : menor;
+      return !menor || despesa.preco < menor.preco ? despesa : menor;
     }, undefined as DespesaTabela | undefined);
   }
 
-  obterMediaDespesas(): string {
-    const totalGastos = this.obterTotalDespesas();
-
-    const hoje = new Date();
-    const totalDias = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
-
-    return Number(totalGastos / totalDias).toFixed(2);
+  /** Média por dia decorrido do mês selecionado, com o mesmo cálculo do Dashboard. */
+  obterMediaDespesas(): number {
+    const diasDecorridos = DataUtil.diasDecorridosNoMes(this.periodoSelecionado);
+    return diasDecorridos ? this.obterTotalDespesas() / diasDecorridos : 0;
   }
 
   copyValue(value: number): void {

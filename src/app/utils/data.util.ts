@@ -15,4 +15,18 @@ export class DataUtil {
   static qtdDiasMes(data: Date = new Date()): number {
     return new Date(data.getFullYear(), data.getMonth() + 1, 0).getDate();
   }
+
+  /**
+   * Dias já decorridos no mês de `periodo`, usados como divisor da média diária:
+   * mês atual conta até hoje (inclusive), mês passado conta todos os dias e mês futuro, nenhum.
+   */
+  static diasDecorridosNoMes(periodo: Date, hoje: Date = new Date()): number {
+    const mesmoMes = periodo.getFullYear() === hoje.getFullYear() && periodo.getMonth() === hoje.getMonth();
+
+    if (mesmoMes) {
+      return hoje.getDate();
+    }
+
+    return periodo < hoje ? this.qtdDiasMes(periodo) : 0;
+  }
 }

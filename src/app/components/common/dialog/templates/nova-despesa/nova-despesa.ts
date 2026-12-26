@@ -14,7 +14,7 @@ import { Categorias } from '../../../../../models/categoria.model';
 import { CategoriasService } from '../../../../../services/categorias.service';
 import { DespesasService, NovaDespesa as NovaDespesaDados } from '../../../../../services/despesas.service';
 import { CurrencyMaskDirective } from '../../../../../directives/currency-mask.directive';
-import { BrDateAdapter } from '../../../../../adapters/br-date-adapter';
+import { BrDateAdapter } from '../../../../../utils/br-date-adapter';
 import { Dialog } from '../../dialog';
 
 /**
@@ -55,7 +55,7 @@ export class NovaDespesa implements OnInit {
     id: new FormControl(''),
     descricao: new FormControl('', [Validators.required]),
     data: new FormControl<Date | null>(null, [Validators.required]),
-    preco: new FormControl(0, [Validators.required]),
+    preco: new FormControl(0, [Validators.required, Validators.min(0.01)]),
     categoria: new FormControl('', [Validators.required]),
     observacao: new FormControl(''),
   });

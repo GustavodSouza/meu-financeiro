@@ -137,17 +137,16 @@ export class Dashboard implements OnInit {
     const mes = this.periodoSelecionado.getMonth();
     const totalDiasMes = new Date(ano, mes + 1, 0).getDate();
 
-    let diasDecorridos: number;
+    // Média: hoje conta como decorrido (mesmo cálculo da tela de Despesas).
+    const diasDecorridos = DataUtil.diasDecorridosNoMes(this.periodoSelecionado, hoje);
+
     let diasRestantes: number;
 
     if (this.periodoEhAtual) {
-      diasDecorridos = hoje.getDate();                  // média: hoje conta como decorrido
       diasRestantes = totalDiasMes - hoje.getDate() + 1; // pode gastar: hoje ainda está disponível
     } else if (this.periodoSelecionado < hoje) {
-      diasDecorridos = totalDiasMes;
       diasRestantes = 0;
     } else {
-      diasDecorridos = 0;
       diasRestantes = totalDiasMes;
     }
 

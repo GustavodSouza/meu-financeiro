@@ -20,6 +20,9 @@ export class DeletarDespesa implements OnInit {
 
   @Input() despesa: Despesas | null = null;
 
+  /** Enquanto a exclusão roda, trava os botões para evitar cliques repetidos. */
+  @Input() excluindo = false;
+
   @Output() acaoExcluir = new EventEmitter<void>();
   @Output() acaoCancelar = new EventEmitter<void>();
 
