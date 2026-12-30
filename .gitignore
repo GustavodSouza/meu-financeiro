@@ -45,3 +45,6 @@ Thumbs.db
 
 # Secrets
 serviceAccountKey.json
+
+# Claude Code
+/.claude/
