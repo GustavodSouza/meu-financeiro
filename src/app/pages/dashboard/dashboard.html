@@ -56,7 +56,7 @@
         <span class="text-md font-medium">Orçamento Restante</span>
         <span class="icon-mask icon-arrow-down roxo" style="width: 35px; height: 35px;" role="img" aria-label="Arrow Down"></span>
       </div>
-      <span class="text-lg font-medium azul cursor-pointer">{{ orcamentoRestante() | currency: 'BRL' }}</span>
+      <span class="text-lg font-medium cursor-pointer" [class]="[orcamentoRestante() > 1 ? 'azul' : 'vermelho']">{{ orcamentoRestante() | currency: 'BRL' }}</span>
       <p class="column items-center gap-1">
         <mat-progress-bar class="mb-2" mode="determinate" [value]="porcentagemValorConsumido()"></mat-progress-bar>
         <span>{{ porcentagemValorConsumido() }}%</span> de {{ orcamentoPadrao() | currency: 'BRL' }}
