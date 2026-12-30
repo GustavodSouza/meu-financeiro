@@ -7,6 +7,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatButtonModule } from '@angular/material/button';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { CurrencyMaskDirective } from '../../../app/directives/currency-mask.directive';
 import { OrcamentosService } from '../../services/orcamentos.service';
@@ -23,7 +24,9 @@ import { DespesasService } from '../../services/despesas.service';
     MatButtonModule,
     ReactiveFormsModule,
     FormsModule,
-    CurrencyMaskDirective
+    CurrencyMaskDirective,
+    CurrencyPipe,
+    DecimalPipe,
   ],
   templateUrl: './configuracoes.html',
   styleUrl: './configuracoes.scss',
@@ -32,6 +35,13 @@ export class Configuracoes implements OnInit {
   public orcamentoPadrao = signal(0);
   private orcamentoPadraoOriginal = signal(0);
   private totalDespesas = signal(0);
+
+  /** Já existe orçamento salvo: define se a mensagem é de criação ou de atualização. */
+  private existeOrcamento = false;
+  readonly salvando = signal(false);
+
+  /** Mês usado no cálculo por dia (o atual), ex.: "Dezembro". */
+  readonly mesAtual = DataUtil.formatarData(new Date()).mes_ref;
 
   // Injects
   private readonly _snackBar = inject(MatSnackBar);
@@ -53,6 +63,7 @@ export class Configuracoes implements OnInit {
 
   buscarOrcamentoPadrao(): void {
     this.orcamentosService.buscaOrcamentoPadrao().subscribe((resp) => {
+      this.existeOrcamento = !!resp;
       const valor = resp?.valor || 0;
       this.orcamentoPadrao.set(valor);
       this.orcamentoPadraoOriginal.set(valor);
@@ -65,35 +76,39 @@ export class Configuracoes implements OnInit {
     })
   }
 
-  cadastrarOrcamentoPadrao(): void {
-    this.orcamentosService.salvarOrcamentoPadrao(this.orcamentoPadrao()).then(() => {
+  async cadastrarOrcamentoPadrao(): Promise<void> {
+    if (this.salvando()) {
+      return;
+    }
+
+    const acao = this.existeOrcamento ? 'atualizar' : 'criar';
+    this.salvando.set(true);
+
+    try {
+      await this.orcamentosService.salvarOrcamentoPadrao(this.orcamentoPadrao());
       this.orcamentoPadraoOriginal.set(this.orcamentoPadrao());
-      this._snackBar.open('Orçamento Padrão criado com sucesso!', 'Fechar', { duration: 4000 });
-    }).catch((error) => {
-      console.error('Erro ao criar Orçamento:', error);
-      this._snackBar.open('Erro ao criar o Orçamento. Por favor, tente novamente.', 'Fechar', { duration: 4000 });
-    });
+      this._snackBar.open(
+        this.existeOrcamento ? 'Orçamento Padrão atualizado com sucesso!' : 'Orçamento Padrão criado com sucesso!',
+        'Fechar',
+        { duration: 4000 },
+      );
+      this.existeOrcamento = true;
+    } catch (error) {
+      console.error(`Erro ao ${acao} Orçamento:`, error);
+      this._snackBar.open(`Erro ao ${acao} o Orçamento. Por favor, tente novamente.`, 'Fechar', { duration: 4000 });
+    } finally {
+      this.salvando.set(false);
+    }
   }
 
   descartarAlteracoes(): void {
     this.orcamentoPadrao.set(this.orcamentoPadraoOriginal());
   }
 
-  get valorPorDia(): string {
-    return Number(this.orcamentoPadrao() / DataUtil.qtdDiasMes()).toFixed(2);
-  }
-
-  get valorPorSemana(): string {
-    return Number(Number(this.valorPorDia) * 7).toFixed(2);
-  }
-
-  get gastoEmPorcentagem(): string {
+  readonly valorPorDia = computed(() => this.orcamentoPadrao() / DataUtil.qtdDiasMes());
+  readonly valorPorSemana = computed(() => this.valorPorDia() * 7);
+  readonly gastoEmPorcentagem = computed(() => {
     const orcamento = this.orcamentoPadrao();
-
-    if (!orcamento) {
-      return '0.00';
-    }
-
-    return ((this.totalDespesas() / orcamento) * 100).toFixed(2);
-  }
+    return orcamento ? (this.totalDespesas() / orcamento) * 100 : 0;
+  });
 }
