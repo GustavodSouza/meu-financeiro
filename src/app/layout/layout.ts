@@ -5,9 +5,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatInputModule } from '@angular/material/input';
 import { Navbar } from '../components/navbar/navbar';
 import { MatSidenav, MatSidenavContainer, MatSidenavContent } from '@angular/material/sidenav';
-import { RouterLink, RouterModule, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterModule, RouterOutlet } from '@angular/router';
 import { MatIcon } from '@angular/material/icon';
 import { MenuService } from '../components/services/menu.service';
+import { AuthService } from '../core/auth/auth.service';
 import { MatListModule, MatNavList } from '@angular/material/list';
 
 interface IMenu {
@@ -43,6 +44,8 @@ export class Layout implements OnInit, AfterViewInit {
 
   private readonly breakpointObserver = inject(BreakpointObserver);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   readonly isMobile = signal(false);
 
@@ -98,6 +101,11 @@ export class Layout implements OnInit, AfterViewInit {
     } else {
       this.menuService.close();
     }
+  }
+
+  async logout(): Promise<void> {
+    await this.authService.logout();
+    await this.router.navigateByUrl('/login');
   }
 
   onNavLinkClick(): void {

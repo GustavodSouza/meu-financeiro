@@ -9,16 +9,28 @@
     (openedChange)="onDrawerOpenedChange($event)"
     class="menu-bordas"
   >
-    <mat-nav-list class="d-flex items-center" (click)="onNavLinkClick()">
-      @for(itemMenu of itensMenu; track $index) {
-        <a mat-list-item [routerLink]="itemMenu.path" [routerLinkActiveOptions]="{exact: itemMenu.exact}" routerLinkActive="active-link">
+    <div class="menu-conteudo">
+      <mat-nav-list (click)="onNavLinkClick()">
+        @for(itemMenu of itensMenu; track itemMenu.path) {
+          <a mat-list-item [routerLink]="itemMenu.path" [routerLinkActiveOptions]="{exact: itemMenu.exact}" routerLinkActive="active-link">
+            <div class="content-itens">
+              <mat-icon>{{ itemMenu.icon }}</mat-icon>
+              <span>{{ itemMenu.label }}</span>
+            </div>
+          </a>
+        }
+      </mat-nav-list>
+
+      <!-- Fica no rodapé do menu: o .menu-conteudo ocupa a altura toda e empurra esta lista para baixo. -->
+      <mat-nav-list class="menu-rodape">
+        <a mat-list-item (click)="logout()">
           <div class="content-itens">
-            <mat-icon>{{ itemMenu.icon }}</mat-icon>
-            <span>{{ itemMenu.label }}</span>
+            <mat-icon>logout</mat-icon>
+            <span>Sair</span>
           </div>
         </a>
-      }
-    </mat-nav-list>
+      </mat-nav-list>
+    </div>
   </mat-sidenav>
 
   <mat-sidenav-content>
