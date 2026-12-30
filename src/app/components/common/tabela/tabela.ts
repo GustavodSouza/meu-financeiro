@@ -10,6 +10,7 @@ import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { defer, map } from 'rxjs';
 import { MonetarioUtil } from '../../../utils/monetario.util';
+import { DataUtil } from '../../../utils/data.util';
 import { CurrencyMaskDirective } from '../../../directives/currency-mask.directive';
 
 import { AsyncPipe, CurrencyPipe } from '@angular/common';
@@ -113,12 +114,8 @@ export class Tabela implements AfterViewInit {
    * guarda a data como "dd/mm/aaaa": converte o filtro e compara a data exata.
    */
   private correspondeAData(dataLinha: string, filtroIso: string): boolean {
-    if (!filtroIso) {
-      return true;
-    }
-
-    const [ano, mes, dia] = filtroIso.split('-');
-    return dataLinha === `${dia}/${mes}/${ano}`;
+    const data = DataUtil.lerDataIso(filtroIso);
+    return !data || dataLinha === DataUtil.formatarDataBr(data);
   }
 
   openDialogEditar(element: Despesas): void {

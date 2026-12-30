@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Timestamp, addDoc, collection, deleteDoc, doc, getAggregateFromServer, getDoc, getDocs, orderBy, query, serverTimestamp, sum, updateDoc, where } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, getAggregateFromServer, getDoc, getDocs, orderBy, query, serverTimestamp, sum, updateDoc, where } from 'firebase/firestore';
 import { Observable, defer, forkJoin, from, of } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
 import { AuthService } from '../core/auth/auth.service';
@@ -53,7 +53,7 @@ export class DespesasService {
 
           const { mes_ref: mesRef, ano_ref: anoRef } = DataUtil.formatarData(periodo);
 
-          const mesAnterior = new Date(periodo.getFullYear(), periodo.getMonth() - 1, 1);
+          const mesAnterior = DataUtil.inicioDoMes(periodo, -1);
           const { mes_ref: mesRefAnterior, ano_ref: anoRefAnterior } = DataUtil.formatarData(mesAnterior);
 
           const despesasCollection = collection(this.firestore, `users/${user.uid}/despesas`);
@@ -162,36 +162,8 @@ export class DespesasService {
       categoria: dataReceived['categoria'] as string | undefined,
       preco: dataReceived['preco'] as number,
       observacao: dataReceived['observacao'] as string | undefined,
-      data: this.toDate(dataReceived['dt_reg']),
-      dataCadastro: dataReceived['dt_cadastro'] ? this.toDate(dataReceived['dt_cadastro']) : undefined,
+      data: DataUtil.paraDate(dataReceived['dt_reg']),
+      dataCadastro: dataReceived['dt_cadastro'] ? DataUtil.paraDate(dataReceived['dt_cadastro']) : undefined,
     };
-  }
-
-  private toDate(value: unknown): Date {
-    if (value instanceof Timestamp) {
-      return value.toDate();
-    }
-
-    if (typeof value === 'string') {
-      const match = value.match(
-        /^(\d{2})\/(\d{2})\/(\d{4}),?\s*(\d{2}):(\d{2}):(\d{2})$/,
-      );
-
-      if (match) {
-        const [, day, month, year, hour, minute, second] = match;
-        return new Date(
-          Number(year),
-          Number(month) - 1,
-          Number(day),
-          Number(hour),
-          Number(minute),
-          Number(second),
-        );
-      }
-
-      return new Date(value);
-    }
-
-    return new Date(value as string);
   }
 }

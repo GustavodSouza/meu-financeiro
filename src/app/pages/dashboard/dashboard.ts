@@ -82,12 +82,12 @@ export class Dashboard implements OnInit {
   }
 
   public retrocederMes(): void {
-    this.periodoSelecionado = new Date(this.periodoSelecionado.getFullYear(), this.periodoSelecionado.getMonth() - 1, 1);
+    this.periodoSelecionado = DataUtil.inicioDoMes(this.periodoSelecionado, -1);
     this.carregarDespesas(this.periodoSelecionado);
   }
 
   public avancarMes(): void {
-    this.periodoSelecionado = new Date(this.periodoSelecionado.getFullYear(), this.periodoSelecionado.getMonth() + 1, 1);
+    this.periodoSelecionado = DataUtil.inicioDoMes(this.periodoSelecionado, 1);
     this.carregarDespesas(this.periodoSelecionado);
   }
 
@@ -101,19 +101,15 @@ export class Dashboard implements OnInit {
   }
 
   get mesRef(): string {
-    return DataUtil.formatarData(this.periodoSelecionado).mes_ref;
+    return DataUtil.nomeMes(this.periodoSelecionado);
   }
 
   get anoRef(): number {
-    return DataUtil.formatarData(this.periodoSelecionado).ano_ref;
+    return this.periodoSelecionado.getFullYear();
   }
 
   get periodoEhAtual(): boolean {
-    const hoje = new Date();
-    return (
-      this.periodoSelecionado.getMonth() === hoje.getMonth() &&
-      this.periodoSelecionado.getFullYear() === hoje.getFullYear()
-    );
+    return DataUtil.ehMesAtual(this.periodoSelecionado);
   }
 
   private carregarDespesas(mesSelecionado: Date): void {
@@ -134,22 +130,11 @@ export class Dashboard implements OnInit {
 
   private calcularDiasDoMes(): void {
     const hoje = new Date();
-    const ano = this.periodoSelecionado.getFullYear();
-    const mes = this.periodoSelecionado.getMonth();
-    const totalDiasMes = new Date(ano, mes + 1, 0).getDate();
-
+    const totalDiasMes = DataUtil.qtdDiasMes(this.periodoSelecionado);
     // Média: hoje conta como decorrido (mesmo cálculo da tela de Despesas).
     const diasDecorridos = DataUtil.diasDecorridosNoMes(this.periodoSelecionado, hoje);
-
-    let diasRestantes: number;
-
-    if (this.periodoEhAtual) {
-      diasRestantes = totalDiasMes - hoje.getDate() + 1; // pode gastar: hoje ainda está disponível
-    } else if (this.periodoSelecionado < hoje) {
-      diasRestantes = 0;
-    } else {
-      diasRestantes = totalDiasMes;
-    }
+    // Pode gastar por dia: hoje ainda está disponível.
+    const diasRestantes = DataUtil.diasRestantesNoMes(this.periodoSelecionado, hoje);
 
     this.diasDecorridos.set(diasDecorridos);
     this.diasRestantesMes.set(diasRestantes);

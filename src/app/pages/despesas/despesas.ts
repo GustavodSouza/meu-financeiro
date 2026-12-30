@@ -100,7 +100,7 @@ export class Despesas implements OnInit {
       this.dataSource.data = despesas.map(despesa => ({
         id: despesa.id,
         descricao: despesa.descricao,
-        data: new Date(despesa.data).toLocaleDateString('pt-BR'),
+        data: DataUtil.formatarDataBr(despesa.data),
         preco: despesa.preco,
         categoria: despesa.categoria
       }));
@@ -120,13 +120,7 @@ export class Despesas implements OnInit {
   }
 
   private obtemMesAnteriorExtenso(): void {
-    const mesAnterior = new Date(this.periodoSelecionado.getFullYear(), this.periodoSelecionado.getMonth() - 1, 1);
-
-    const mes = mesAnterior.toLocaleDateString('pt-BR', {
-      month: 'long'
-    });
-
-    this.mesAnterior.set(mes.charAt(0).toUpperCase() + mes.slice(1));
+    this.mesAnterior.set(DataUtil.nomeMes(DataUtil.inicioDoMes(this.periodoSelecionado, -1)));
   }
 
   onAnoSelecionado(ano: Date): void {
@@ -277,19 +271,15 @@ export class Despesas implements OnInit {
   }
 
   get mesRef(): string {
-    return DataUtil.formatarData(this.periodoSelecionado).mes_ref;
+    return DataUtil.nomeMes(this.periodoSelecionado);
   }
 
   get anoRef(): number {
-    return DataUtil.formatarData(this.periodoSelecionado).ano_ref;
+    return this.periodoSelecionado.getFullYear();
   }
 
   get periodoEhAtual(): boolean {
-    const hoje = new Date();
-    return (
-      this.periodoSelecionado.getMonth() === hoje.getMonth() &&
-      this.periodoSelecionado.getFullYear() === hoje.getFullYear()
-    );
+    return DataUtil.ehMesAtual(this.periodoSelecionado);
   }
 
   get corNegativa(): boolean {

@@ -41,7 +41,7 @@ export class Configuracoes implements OnInit {
   readonly salvando = signal(false);
 
   /** Mês usado no cálculo por dia (o atual), ex.: "Dezembro". */
-  readonly mesAtual = DataUtil.formatarData(new Date()).mes_ref;
+  readonly mesAtual = DataUtil.nomeMes(new Date());
 
   // Injects
   private readonly _snackBar = inject(MatSnackBar);
