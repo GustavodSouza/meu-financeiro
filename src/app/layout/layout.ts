@@ -61,7 +61,7 @@ export class Layout implements OnInit, AfterViewInit {
     },
     {
       label: 'Configurações',
-      icon: 'bar_chart',
+      icon: 'settings',
       path: '/configuracoes',
       exact: false
     }
