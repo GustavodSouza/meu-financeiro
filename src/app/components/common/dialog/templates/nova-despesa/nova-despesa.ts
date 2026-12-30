@@ -1,4 +1,6 @@
 import { Component, inject, OnInit, output, signal, TemplateRef, ViewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -62,12 +64,16 @@ export class NovaDespesa implements OnInit {
 
   public categorias: Categorias = [];
 
-  readonly isMobile = signal(false);
   readonly salvando = signal(false);
 
   private readonly categoriaService = inject(CategoriasService);
   private readonly despesaService = inject(DespesasService);
   private readonly breakpointObserver = inject(BreakpointObserver);
+
+  readonly isMobile = toSignal(
+    this.breakpointObserver.observe(Breakpoints.Handset).pipe(map((result) => result.matches)),
+    { initialValue: false },
+  );
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
@@ -77,10 +83,15 @@ export class NovaDespesa implements OnInit {
     this.categoriaService.getCategorias().subscribe((categorias) => {
       this.categorias = categorias;
     });
+  }
 
-    this.breakpointObserver.observe(Breakpoints.Handset).subscribe((result) => {
-      this.isMobile.set(result.matches);
-    });
+  /**
+   * Categorias do select: só as ativas (sem o campo ativo conta como ativa), mais a categoria
+   * atual da despesa em edição, para não apagar o valor de uma despesa antiga.
+   */
+  get categoriasSelecionaveis(): Categorias {
+    const atual = this.form.controls.categoria.value;
+    return this.categorias.filter((categoria) => categoria.ativo !== false || categoria.id === atual);
   }
 
   get editando(): boolean {

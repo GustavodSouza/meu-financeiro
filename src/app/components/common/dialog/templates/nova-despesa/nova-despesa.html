@@ -15,7 +15,7 @@
       <mat-form-field appearance="outline">
         <mat-label>Selecione uma categoria</mat-label>
         <mat-select formControlName="categoria">
-          @for (categoria of categorias; track categoria.id) {
+          @for (categoria of categoriasSelecionaveis; track categoria.id) {
             <mat-option [value]="categoria.id">{{ categoria.nome }}</mat-option>
           }
         </mat-select>

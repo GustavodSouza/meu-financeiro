@@ -1,7 +1,8 @@
 import { ChangeDetectorRef, Component, DestroyRef, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
-import { Subscription } from 'rxjs';
+import { map, Subscription } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
 
 import { DateAdapter, provideNativeDateAdapter } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -53,7 +54,6 @@ export class Despesas implements OnInit {
   @ViewChild(DeletarDespesa)
   deletarDespesaCmp!: DeletarDespesa;
 
-  private readonly breakpointObserver = inject(BreakpointObserver);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
   private readonly despesaService = inject(DespesasService);
   private readonly _snackBar = inject(MatSnackBar);
@@ -64,7 +64,10 @@ export class Despesas implements OnInit {
   dataSource = new MatTableDataSource<DespesaTabela>([]);
   dialogRef?: MatDialogRef<Dialog>;
 
-  readonly isMobile = signal(false);
+  readonly isMobile = toSignal(
+    inject(BreakpointObserver).observe(Breakpoints.Handset).pipe(map((result) => result.matches)),
+    { initialValue: false },
+  );
   readonly totalDespesasMesAnterior = signal(0);
   readonly percentualRelacaoMesAnterior = signal(0);
   readonly mesAnterior = signal('');
@@ -85,16 +88,9 @@ export class Despesas implements OnInit {
     inject(DestroyRef).onDestroy(() => this.carregamento?.unsubscribe());
   }
 
-  async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
     this.carregarDespesas();
     this.carregarCategorias();
-    this.iniciarBreakpoint();
-  }
-
-  private iniciarBreakpoint(): void {
-    this.breakpointObserver.observe(Breakpoints.Handset).subscribe((result) => {
-      this.isMobile.set(result.matches);
-    });
   }
 
   private carregarDespesas(): void {
