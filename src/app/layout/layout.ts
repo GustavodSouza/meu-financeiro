@@ -9,6 +9,8 @@ import { Router, RouterLink, RouterModule, RouterOutlet } from '@angular/router'
 import { MatIcon } from '@angular/material/icon';
 import { MenuService } from '../components/services/menu.service';
 import { AuthService } from '../core/auth/auth.service';
+// Import nomeado: o build leva só o campo version, não o package.json inteiro.
+import { version } from '../../../package.json';
 import { MatListModule, MatNavList } from '@angular/material/list';
 
 interface IMenu {
@@ -48,6 +50,7 @@ export class Layout implements OnInit, AfterViewInit {
   private readonly router = inject(Router);
 
   readonly isMobile = signal(false);
+  readonly versao = version;
 
   itensMenu: Array<IMenu> = [
     {
