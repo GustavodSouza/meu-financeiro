@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, EventEmitter, inject, Input, Output, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, effect, EventEmitter, inject, Input, Output, ViewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 
@@ -10,6 +10,7 @@ import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { defer, map } from 'rxjs';
 import { MonetarioUtil } from '../../../utils/monetario.util';
+import { DataUtil } from '../../../utils/data.util';
 import { CurrencyMaskDirective } from '../../../directives/currency-mask.directive';
 
 import { AsyncPipe, CurrencyPipe } from '@angular/common';
@@ -85,10 +86,19 @@ export class Tabela implements AfterViewInit {
       const filtros = JSON.parse(filter) as typeof this.filtros;
       return (
         element.descricao.toLowerCase().includes(filtros.descricao.trim().toLowerCase()) &&
-        element.data.includes(filtros.data.trim()) &&
+        this.correspondeAData(element.data, filtros.data) &&
         MonetarioUtil.correspondeAoFiltro(element.preco, filtros.preco)
       );
     };
+
+    // O layout mobile só tem a busca por descrição: ao entrar nele, limpa os filtros de
+    // data e preço, que continuariam valendo sem nenhum campo visível para desfazê-los.
+    effect(() => {
+      if (this.isMobile() && (this.filtros.data || this.filtros.preco)) {
+        this.filtros = { ...this.filtros, data: '', preco: null };
+        this.aplicarFiltro();
+      }
+    });
   }
 
   ngAfterViewInit(): void {
@@ -97,6 +107,15 @@ export class Tabela implements AfterViewInit {
 
   aplicarFiltro(): void {
     this.dataSource.filter = JSON.stringify(this.filtros);
+  }
+
+  /**
+   * O input type="date" entrega "aaaa-mm-dd" (ou "" quando vazio/incompleto) e a linha
+   * guarda a data como "dd/mm/aaaa": converte o filtro e compara a data exata.
+   */
+  private correspondeAData(dataLinha: string, filtroIso: string): boolean {
+    const data = DataUtil.lerDataIso(filtroIso);
+    return !data || dataLinha === DataUtil.formatarDataBr(data);
   }
 
   openDialogEditar(element: Despesas): void {

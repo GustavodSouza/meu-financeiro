@@ -5,7 +5,7 @@
 <div class="pt-3">
   <mat-card class="gap-3 fundo" [class.p-5]="!isMobile()" [class.p-4]="isMobile()" [style.width]="isMobile() ? '100%' : '35%'" appearance="outlined">
     <span class="text-2xl">Orçamento Mensal</span>
-    <p>Valor usado em todos os meses, a menos que você ajuste um mês específico</p>
+    <p>Valor usado em todos os meses</p>
 
     <mat-form-field appearance="outline">
       <mat-label>Orçamento Padrão</mat-label>
@@ -17,16 +17,16 @@
     <mat-card class="flex gap-3 fundo-card" [class.p-5]="!isMobile()" [class.p-4]="isMobile()" appearance="outlined">
       <div class="flex justify-between flex-wrap gap-3">
         <div class="flex flex-col">
-          <span>Por dia {{ 'Setembro' }}</span>
-          <p class="font-bold" style="color:blue">R$ {{ valorPorDia }}</p>
+          <span>Por dia em {{ mesAtual }}</span>
+          <p class="font-bold" style="color:blue">{{ valorPorDia() | currency: 'BRL' }}</p>
         </div>
         <div class="flex flex-col">
           <span>Por semana</span>
-          <p class="font-bold" style="color: blue">R$ {{ valorPorSemana }}</p>
+          <p class="font-bold" style="color: blue">{{ valorPorSemana() | currency: 'BRL' }}</p>
         </div>
         <div class="flex flex-col">
           <span>Gasto até agora</span>
-          <p class="font-bold">{{ gastoEmPorcentagem }}%</p>
+          <p class="font-bold">{{ gastoEmPorcentagem() | number: '1.2-2' }}%</p>
         </div>
       </div>
     </mat-card>
@@ -49,8 +49,8 @@
           }
         </div>
         <div>
-          <button matButton="filled" (click)="cadastrarOrcamentoPadrao()" [disabled]="!isAlteracao()" [style]="isMobile() ? 'width: 100%;' : ''">
-            Salvar Alterações
+          <button matButton="filled" (click)="cadastrarOrcamentoPadrao()" [disabled]="!isAlteracao() || salvando()" [style]="isMobile() ? 'width: 100%;' : ''">
+            {{ salvando() ? 'Salvando...' : 'Salvar Alterações' }}
           </button>
         </div>
       </div>

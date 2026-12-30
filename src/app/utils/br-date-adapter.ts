@@ -1,28 +1,20 @@
 import { Injectable } from '@angular/core';
 import { NativeDateAdapter } from '@angular/material/core';
+import { DataUtil } from './data.util';
 
+/** Adaptador do datepicker para dd/mm/aaaa. A leitura e a formatação ficam no DataUtil. */
 @Injectable()
 export class BrDateAdapter extends NativeDateAdapter {
   override parse(value: unknown): Date | null {
-    if (typeof value !== 'string' || !value.trim()) {
-      return typeof value === 'number' ? super.parse(value) : null;
-    }
-
-    const match = value.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-    if (!match) {
+    if (typeof value === 'number') {
       return super.parse(value);
     }
 
-    const [, day, month, year] = match.map(Number);
-    if (month < 1 || month > 12 || day < 1) {
-      return this.invalid();
+    if (typeof value !== 'string' || !value.trim()) {
+      return null;
     }
 
-    try {
-      return this.createDate(year, month - 1, day);
-    } catch {
-      return this.invalid();
-    }
+    return DataUtil.lerDataBr(value, this.today()) ?? this.invalid();
   }
 
   override format(date: Date, displayFormat: Object): string {
@@ -30,9 +22,6 @@ export class BrDateAdapter extends NativeDateAdapter {
       throw Error('BrDateAdapter: Cannot format invalid date.');
     }
 
-    const day = String(this.getDate(date)).padStart(2, '0');
-    const month = String(this.getMonth(date) + 1).padStart(2, '0');
-    const year = this.getYear(date);
-    return `${day}/${month}/${year}`;
+    return DataUtil.formatarDataBr(date);
   }
 }

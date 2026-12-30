@@ -20,6 +20,42 @@ mat-sidenav {
   width: 220px;
   padding: 15px;
 
+  // O conteúdo interno do mat-sidenav precisa ocupar a altura toda para o "Sair" descer até o fim.
+  ::ng-deep .mat-drawer-inner-container {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .menu-conteudo {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 100%;
+  }
+
+  .menu-versao {
+    display: block;
+    text-align: center;
+    font-size: 12px;
+    color: #9aa8bd;
+    padding-top: 4px;
+  }
+
+  .menu-rodape {
+    margin-top: auto;
+    border-top: 1px solid rgba(184, 184, 184, 0.322);
+    padding-top: 8px;
+
+    a {
+      cursor: pointer;
+      color: #c62828;
+
+      mat-icon {
+        color: inherit;
+      }
+    }
+  }
+
   mat-nav-list {
     a {
 

@@ -53,22 +53,20 @@ export class CardPorCategoria {
   public option = computed(() => this.montarGrafico(this.gastosPorCategoria()));
 
   private agruparPorCategoria(despesas: Despesa[], categorias: Categoria[]): GastosPorCategoria[] {
-    const totais = new Map<string, number>();
+    const categoriasPorId = new Map(categorias.map(c => [c.id, c]));
+    const totais = new Map<Categoria | null, number>();
 
     for (const despesa of despesas) {
-      const id = despesa.categoria ?? '';
-      totais.set(id, (totais.get(id) ?? 0) + despesa.preco);
+      const categoria = (despesa.categoria && categoriasPorId.get(despesa.categoria)) || null;
+      totais.set(categoria, (totais.get(categoria) ?? 0) + despesa.preco);
     }
 
     return [...totais.entries()]
-      .map(([id, valor]) => {
-        const categoria = categorias.find(c => c.id === id);
-        return {
-          categoria: categoria?.nome ?? 'Outros',
-          valor,
-          cor: categoria?.cor ?? ''
-        };
-      })
+      .map(([categoria, valor]) => ({
+        categoria: categoria?.nome ?? 'Outros',
+        valor,
+        cor: categoria?.cor ?? ''
+      }))
       .sort((a, b) => b.valor - a.valor)
       .map((gasto, i) => ({ ...gasto, cor: gasto.cor || PALETA_PADRAO[i % PALETA_PADRAO.length] }));
   }

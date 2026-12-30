@@ -1,12 +1,16 @@
-import { Component, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { MatButtonModule } from '@angular/material/button';
 import { MatInputModule } from '@angular/material/input';
 import { Navbar } from '../components/navbar/navbar';
 import { MatSidenav, MatSidenavContainer, MatSidenavContent } from '@angular/material/sidenav';
-import { RouterLink, RouterModule, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterModule, RouterOutlet } from '@angular/router';
 import { MatIcon } from '@angular/material/icon';
 import { MenuService } from '../components/services/menu.service';
+import { AuthService } from '../core/auth/auth.service';
+// Import nomeado: o build leva só o campo version, não o package.json inteiro.
+import { version } from '../../../package.json';
 import { MatListModule, MatNavList } from '@angular/material/list';
 
 interface IMenu {
@@ -36,13 +40,17 @@ interface IMenu {
   styleUrl: './layout.scss',
   standalone: true,
 })
-export class Layout implements OnInit {
+export class Layout implements OnInit, AfterViewInit {
   @ViewChild('drawer')
   drawer!: MatSidenav;
 
   private readonly breakpointObserver = inject(BreakpointObserver);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   readonly isMobile = signal(false);
+  readonly versao = version;
 
   itensMenu: Array<IMenu> = [
     {
@@ -59,7 +67,7 @@ export class Layout implements OnInit {
     },
     {
       label: 'Configurações',
-      icon: 'bar_chart',
+      icon: 'settings',
       path: '/configuracoes',
       exact: false
     }
@@ -68,7 +76,8 @@ export class Layout implements OnInit {
   constructor(private menuService: MenuService) {}
 
   ngOnInit(): void {
-    this.breakpointObserver.observe(Breakpoints.Handset).subscribe((result) => {
+    // takeUntilDestroyed: sem ele, cada logout + login deixava assinaturas antigas mexendo num drawer destruído.
+    this.breakpointObserver.observe(Breakpoints.Handset).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => {
       this.isMobile.set(result.matches);
 
       if (result.matches) {
@@ -80,7 +89,7 @@ export class Layout implements OnInit {
   }
 
   ngAfterViewInit(): void {
-    this.menuService.opened$.subscribe(async (opened) => {
+    this.menuService.opened$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(async (opened) => {
       if (opened) {
         await this.drawer.open();
       } else {
@@ -95,6 +104,11 @@ export class Layout implements OnInit {
     } else {
       this.menuService.close();
     }
+  }
+
+  async logout(): Promise<void> {
+    await this.authService.logout();
+    await this.router.navigateByUrl('/login');
   }
 
   onNavLinkClick(): void {

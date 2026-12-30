@@ -1,7 +1,7 @@
-import { Component, computed, inject, OnInit, signal, ViewChild } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
-import { map } from 'rxjs';
+import { map, Subscription } from 'rxjs';
 
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -39,9 +39,12 @@ export class Dashboard implements OnInit {
 
   public periodoSelecionado: Date = new Date();
   public totalDespesa = signal<number>(0);
-  public orcamentoRestante = signal<number>(0);
   public orcamentoPadrao = signal<number>(0);
-  public porcentagemValorConsumido = signal<number>(0);
+  public orcamentoRestante = computed(() => this.orcamentoPadrao() - this.totalDespesa());
+  public porcentagemValorConsumido = computed(() => {
+    const orcamento = this.orcamentoPadrao();
+    return orcamento ? Math.round((this.totalDespesa() / orcamento) * 100) : 0;
+  });
 
   public diasRestantesMes = signal<number>(0);
   public diasDecorridos = signal<number>(0);
@@ -65,17 +68,26 @@ export class Dashboard implements OnInit {
 
   public despesas = signal<Despesa[]>([]);
 
+  /** Busca em andamento: cancelada quando outra começa, para uma resposta antiga não sobrescrever a nova. */
+  private carregamento?: Subscription;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.carregamento?.unsubscribe());
+  }
+
   ngOnInit(): void {
     this.carregarDespesas(new Date());
+    // O orçamento padrão vale para todos os meses: busca uma vez só, não a cada troca de mês.
+    this.buscarOrcamentoPadrao();
   }
 
   public retrocederMes(): void {
-    this.periodoSelecionado = new Date(this.periodoSelecionado.getFullYear(), this.periodoSelecionado.getMonth() - 1, 1);
+    this.periodoSelecionado = DataUtil.inicioDoMes(this.periodoSelecionado, -1);
     this.carregarDespesas(this.periodoSelecionado);
   }
 
   public avancarMes(): void {
-    this.periodoSelecionado = new Date(this.periodoSelecionado.getFullYear(), this.periodoSelecionado.getMonth() + 1, 1);
+    this.periodoSelecionado = DataUtil.inicioDoMes(this.periodoSelecionado, 1);
     this.carregarDespesas(this.periodoSelecionado);
   }
 
@@ -89,66 +101,40 @@ export class Dashboard implements OnInit {
   }
 
   get mesRef(): string {
-    return DataUtil.formatarData(this.periodoSelecionado).mes_ref;
+    return DataUtil.nomeMes(this.periodoSelecionado);
   }
 
   get anoRef(): number {
-    return DataUtil.formatarData(this.periodoSelecionado).ano_ref;
+    return this.periodoSelecionado.getFullYear();
   }
 
   get periodoEhAtual(): boolean {
-    const hoje = new Date();
-    return (
-      this.periodoSelecionado.getMonth() === hoje.getMonth() &&
-      this.periodoSelecionado.getFullYear() === hoje.getFullYear()
-    );
-  }
-
-  public obterPercentualOrcamentoUtilizado(): number {
-    const orcamento = this.orcamentoPadrao();
-    if (!orcamento) return 0;
-
-    this.porcentagemValorConsumido.set(Math.round((this.totalDespesa() / orcamento) * 100));
-
-    return this.porcentagemValorConsumido();
+    return DataUtil.ehMesAtual(this.periodoSelecionado);
   }
 
   private carregarDespesas(mesSelecionado: Date): void {
-    this.despesaService.getDespesas(mesSelecionado, { incluirTotalMesAnterior: false }).subscribe(({ totalAtual, despesas }) => {
+    this.carregamento?.unsubscribe();
+
+    this.carregamento = this.despesaService.getDespesas(mesSelecionado, { incluirTotalMesAnterior: false }).subscribe(({ totalAtual, despesas }) => {
       this.totalDespesa.set(totalAtual);
       this.despesas.set(despesas);
-      this.buscarOrcamentoPadrao();
       this.calcularDiasDoMes();
-    })
+    });
   }
 
   buscarOrcamentoPadrao(): void {
     this.orcamentosService.buscaOrcamentoPadrao().subscribe((resp) => {
-      const valorOrcamentoPadrao = resp?.valor || 0;
-      this.orcamentoPadrao.set(valorOrcamentoPadrao);
-      this.orcamentoRestante.set(valorOrcamentoPadrao - this.totalDespesa());
-      this.obterPercentualOrcamentoUtilizado();
+      this.orcamentoPadrao.set(resp?.valor || 0);
     });
   }
 
   private calcularDiasDoMes(): void {
     const hoje = new Date();
-    const ano = this.periodoSelecionado.getFullYear();
-    const mes = this.periodoSelecionado.getMonth();
-    const totalDiasMes = new Date(ano, mes + 1, 0).getDate();
-
+    const totalDiasMes = DataUtil.qtdDiasMes(this.periodoSelecionado);
     // Média: hoje conta como decorrido (mesmo cálculo da tela de Despesas).
     const diasDecorridos = DataUtil.diasDecorridosNoMes(this.periodoSelecionado, hoje);
-
-    let diasRestantes: number;
-
-    if (this.periodoEhAtual) {
-      diasRestantes = totalDiasMes - hoje.getDate() + 1; // pode gastar: hoje ainda está disponível
-    } else if (this.periodoSelecionado < hoje) {
-      diasRestantes = 0;
-    } else {
-      diasRestantes = totalDiasMes;
-    }
+    // Pode gastar por dia: hoje ainda está disponível.
+    const diasRestantes = DataUtil.diasRestantesNoMes(this.periodoSelecionado, hoje);
 
     this.diasDecorridos.set(diasDecorridos);
     this.diasRestantesMes.set(diasRestantes);
