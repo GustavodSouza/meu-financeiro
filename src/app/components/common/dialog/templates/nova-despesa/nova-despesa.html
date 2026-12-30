@@ -33,7 +33,9 @@
             <input matInput [matDatepicker]="picker" formControlName="data">
             <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
             <mat-datepicker #picker></mat-datepicker>
-            @if (form.get('data')?.hasError('required')) {
+            @if (form.get('data')?.hasError('matDatepickerParse')) {
+              <mat-error>Data inválida. Use dd/mm/aaaa</mat-error>
+            } @else if (form.get('data')?.hasError('required')) {
               <mat-error>A data é obrigatória</mat-error>
             }
           </mat-form-field>
@@ -58,7 +60,9 @@
           <input matInput [matDatepicker]="picker" formControlName="data" />
           <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
           <mat-datepicker #picker></mat-datepicker>
-          @if (form.get('data')?.hasError('required')) {
+          @if (form.get('data')?.hasError('matDatepickerParse')) {
+            <mat-error>Data inválida. Use dd/mm/aaaa</mat-error>
+          } @else if (form.get('data')?.hasError('required')) {
             <mat-error>A data é obrigatória</mat-error>
           }
         </mat-form-field>
